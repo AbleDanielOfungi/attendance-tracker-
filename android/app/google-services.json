@@ -1,0 +1,86 @@
+{
+  "project_info": {
+    "project_number": "57217634362",
+    "project_id": "kabm-e13c9",
+    "storage_bucket": "kabm-e13c9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:57217634362:android:8a3d1d19034231af1c2503",
+        "android_client_info": {
+          "package_name": "com.example.attendance_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNFkVqAi3PsLybQ-CU-FCHc9MPpJhFaZc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:57217634362:android:0e5c0597b5405e4a1c2503",
+        "android_client_info": {
+          "package_name": "com.example.kab_mhc"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNFkVqAi3PsLybQ-CU-FCHc9MPpJhFaZc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:57217634362:android:59119492e93f65811c2503",
+        "android_client_info": {
+          "package_name": "com.example.mbiz"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNFkVqAi3PsLybQ-CU-FCHc9MPpJhFaZc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:57217634362:android:f01c7082414aaee01c2503",
+        "android_client_info": {
+          "package_name": "com.example.plan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNFkVqAi3PsLybQ-CU-FCHc9MPpJhFaZc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
