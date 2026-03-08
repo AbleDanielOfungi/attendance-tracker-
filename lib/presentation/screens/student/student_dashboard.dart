@@ -35,6 +35,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
       if (difference <= 10 && difference >= 0) {
         NotificationService.showNotification(
           title: "Lecture Reminder",
+          //title issue: if lecture title is too long, it may cause issues in notification display. Consider truncating or summarizing the title for better user experience.
           body: "${lecture['title']} starts in $difference minutes",
         );
 
