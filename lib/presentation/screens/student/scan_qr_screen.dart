@@ -103,6 +103,8 @@ class ScanQRScreen extends StatelessWidget {
             /// Save attendance
             await FirebaseFirestore.instance.collection("attendance").add({
               "studentId": FirebaseAuth.instance.currentUser!.uid,
+              //added new
+              "studentEmail": FirebaseAuth.instance.currentUser!.email,
               "sessionId": sessionId,
               "time": Timestamp.now(),
             });
