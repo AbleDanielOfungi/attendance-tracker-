@@ -1,3 +1,4 @@
+//session_model.dart
 class SessionModel {
   final String id;
   final String lectureId;

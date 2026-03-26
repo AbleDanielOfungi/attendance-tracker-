@@ -1,3 +1,4 @@
+//lecture_model.dart
 class LectureModel {
   final String id;
   final String courseId;

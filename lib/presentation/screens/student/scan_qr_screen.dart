@@ -76,6 +76,31 @@ class ScanQRScreen extends StatelessWidget {
             }
 
             /// Save attendance
+            // await FirebaseFirestore.instance.collection("attendance").add({
+            //   "studentId": FirebaseAuth.instance.currentUser!.uid,
+            //   "sessionId": sessionId,
+            //   "time": Timestamp.now(),
+            // });
+
+            /// BEFORE saving attendance, check if already exists
+            final existing = await FirebaseFirestore.instance
+                .collection("attendance")
+                .where("sessionId", isEqualTo: sessionId)
+                .where(
+                  "studentId",
+                  isEqualTo: FirebaseAuth.instance.currentUser!.uid,
+                )
+                .get();
+
+            if (existing.docs.isNotEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("You already marked attendance")),
+              );
+              Navigator.pop(context);
+              return;
+            }
+
+            /// Save attendance
             await FirebaseFirestore.instance.collection("attendance").add({
               "studentId": FirebaseAuth.instance.currentUser!.uid,
               "sessionId": sessionId,

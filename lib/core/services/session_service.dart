@@ -1,3 +1,4 @@
+//session_service.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
@@ -22,15 +23,16 @@ class SessionService {
 
   /// STUDENT: Validate & Mark Attendance
   Future<void> validateAndMarkAttendance(String sessionId) async {
-    final sessionDoc =
-        await _firestore.collection('sessions').doc(sessionId).get();
+    final sessionDoc = await _firestore
+        .collection('sessions')
+        .doc(sessionId)
+        .get();
 
     if (!sessionDoc.exists) {
       throw Exception("Invalid session");
     }
 
-    final expiry =
-        (sessionDoc['expiryTime'] as Timestamp).toDate();
+    final expiry = (sessionDoc['expiryTime'] as Timestamp).toDate();
 
     if (DateTime.now().isAfter(expiry)) {
       throw Exception("Session expired");
@@ -38,8 +40,10 @@ class SessionService {
 
     final lectureId = sessionDoc['lectureId'];
 
-    final lectureDoc =
-        await _firestore.collection('lectures').doc(lectureId).get();
+    final lectureDoc = await _firestore
+        .collection('lectures')
+        .doc(lectureId)
+        .get();
 
     final classroomLat = lectureDoc['classroomLat'];
     final classroomLng = lectureDoc['classroomLng'];
@@ -60,8 +64,7 @@ class SessionService {
     // Prevent double marking
     final existing = await _firestore
         .collection('attendance')
-        .where('studentId',
-            isEqualTo: FirebaseAuth.instance.currentUser!.uid)
+        .where('studentId', isEqualTo: FirebaseAuth.instance.currentUser!.uid)
         .where('lectureId', isEqualTo: lectureId)
         .get();
 

@@ -1,3 +1,4 @@
+//attendance_model.dart
 class AttendanceModel {
   final String studentId;
   final String lectureId;
