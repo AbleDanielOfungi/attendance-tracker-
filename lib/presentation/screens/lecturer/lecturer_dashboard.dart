@@ -1,7 +1,4 @@
-
-
 // import 'dart:async';
-// //import 'package:attendance_app/presentation/screens/lecturer/create_timetable_screen.dart';
 // import 'package:attendance_app/presentation/screens/lecturer/attendance_register.dart';
 // import 'package:attendance_app/presentation/screens/lecturer/create_timetable.dart';
 // import 'package:attendance_app/presentation/screens/lecturer/generate_qr_screen.dart';
@@ -24,8 +21,11 @@
 //   Timer? timer;
 //   Duration countdown = Duration.zero;
 
+//   String searchQuery = "";
+//   bool showOnlyActive = false;
+
 //   // =========================
-//   // 📊 REAL STATS STREAM
+//   // 📊 REAL STATS
 //   // =========================
 //   Stream<Map<String, int>> statsStream() async* {
 //     while (true) {
@@ -34,11 +34,7 @@
 //           .where("lecturerId", isEqualTo: lecturerId)
 //           .get();
 
-//       int active = 0;
-
-//       for (var s in sessions.docs) {
-//         if (s['active'] == true) active++;
-//       }
+//       int active = sessions.docs.where((s) => s['active'] == true).length;
 
 //       yield {
 //         "sessions": sessions.docs.length,
@@ -50,7 +46,7 @@
 //   }
 
 //   // =========================
-//   // ⏱ COUNTDOWN FROM TIMETABLE
+//   // ⏱ COUNTDOWN
 //   // =========================
 //   void startCountdown(String startTime) {
 //     timer?.cancel();
@@ -75,10 +71,10 @@
 //   }
 
 //   // =========================
-//   // 🚀 START SESSION FROM TIMETABLE
+//   // ▶️ START SESSION
 //   // =========================
-//   void startSessionFromTimetable(Map<String, dynamic> data) async {
-//     final session = await firestore.collection("sessions").add({
+//   void startSession(Map<String, dynamic> data) async {
+//     final doc = await firestore.collection("sessions").add({
 //       "lecturerId": lecturerId,
 //       "course": data['course'],
 //       "room": data['room'],
@@ -100,15 +96,29 @@
 //   }
 
 //   // =========================
-//   // 📈 ATTENDANCE CHART
+//   // ⛔ END SESSION
+//   // =========================
+//   Future<void> endSession(String sessionId) async {
+//     await firestore.collection("sessions").doc(sessionId).update({
+//       "active": false,
+//       "endedAt": Timestamp.now(),
+//     });
+
+//     ScaffoldMessenger.of(context).showSnackBar(
+//       const SnackBar(content: Text("Session ended")),
+//     );
+//   }
+
+//   // =========================
+//   // 📊 GRAPH
 //   // =========================
 //   Widget attendanceChart(List<double> data) {
 //     return SizedBox(
 //       height: 200,
 //       child: LineChart(
 //         LineChartData(
-//           borderData: FlBorderData(show: false),
 //           titlesData: FlTitlesData(show: false),
+//           borderData: FlBorderData(show: false),
 //           lineBarsData: [
 //             LineChartBarData(
 //               isCurved: true,
@@ -116,7 +126,7 @@
 //                 data.length,
 //                 (i) => FlSpot(i.toDouble(), data[i]),
 //               ),
-//             ),
+//             )
 //           ],
 //         ),
 //       ),
@@ -124,7 +134,7 @@
 //   }
 
 //   // =========================
-//   // 📅 TIMETABLE WIDGET
+//   // 📅 TIMETABLE LIST
 //   // =========================
 //   Widget timetable() {
 //     return StreamBuilder(
@@ -135,7 +145,14 @@
 //       builder: (context, snapshot) {
 //         if (!snapshot.hasData) return const CircularProgressIndicator();
 
-//         final docs = snapshot.data!.docs;
+//         final docs = snapshot.data!.docs.where((doc) {
+//           final data = doc.data();
+//           final matchSearch = data['course']
+//               .toString()
+//               .toLowerCase()
+//               .contains(searchQuery.toLowerCase());
+//           return matchSearch;
+//         }).toList();
 
 //         return Column(
 //           children: docs.map((doc) {
@@ -147,49 +164,33 @@
 //                 subtitle: Text(
 //                   "${data['day']} | ${data['startTime']} - ${data['endTime']}",
 //                 ),
-//                 // trailing: ElevatedButton(
-//                 //   child: const Text("Start"),
-//                 //   onPressed: () {
-//                 //     startCountdown(data['startTime']);
-//                 //     startSessionFromTimetable({
-//                 //       ...data,
-//                 //       "id": doc.id,
-//                 //     });
-//                 //   },
-//                 // ),
-
 //                 trailing: Row(
-//   mainAxisSize: MainAxisSize.min,
-//   children: [
-//     ElevatedButton(
-//       child: const Text("Start"),
-//       onPressed: () {
-//         startCountdown(data['startTime']);
-//         startSessionFromTimetable({
-//           ...data,
-//           "id": doc.id,
-//         });
-//       },
-//     ),
-
-//     const SizedBox(width: 8),
-
-//     IconButton(
-//       icon: const Icon(Icons.list),
-//       onPressed: () {
-//         Navigator.push(
-//           context,
-//           MaterialPageRoute(
-//             builder: (_) => AttendanceRegisterScreen(
-//               course: data['course'],
-//               sessionId: doc.id,
-//             ),
-//           ),
-//         );
-//       },
-//     ),
-//   ],
-// ),
+//                   mainAxisSize: MainAxisSize.min,
+//                   children: [
+//                     ElevatedButton(
+//                       child: const Text("Start"),
+//                       onPressed: () {
+//                         startCountdown(data['startTime']);
+//                         startSession({...data, "id": doc.id});
+//                       },
+//                     ),
+//                     const SizedBox(width: 8),
+//                     IconButton(
+//                       icon: const Icon(Icons.list),
+//                       onPressed: () {
+//                         Navigator.push(
+//                           context,
+//                           MaterialPageRoute(
+//                             builder: (_) => AttendanceRegisterScreen(
+//                               course: data['course'],
+//                               sessionId: doc.id,
+//                             ),
+//                           ),
+//                         );
+//                       },
+//                     ),
+//                   ],
+//                 ),
 //               ),
 //             );
 //           }).toList(),
@@ -199,30 +200,62 @@
 //   }
 
 //   // =========================
-//   // 📊 HEADER
+//   // 📡 ACTIVE SESSIONS
 //   // =========================
-//   Widget header(String email) {
-//     return Container(
-//       padding: const EdgeInsets.all(20),
-//       decoration: const BoxDecoration(
-//         gradient: LinearGradient(colors: [Colors.indigo, Colors.blue]),
-//         borderRadius: BorderRadius.all(Radius.circular(20)),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           const Text(
-//             "Lecturer Dashboard",
-//             style: TextStyle(color: Colors.white, fontSize: 20),
-//           ),
-//           Text(email, style: const TextStyle(color: Colors.white70)),
-//         ],
-//       ),
+//   Widget activeSessions() {
+//     return StreamBuilder(
+//       stream: firestore
+//           .collection("sessions")
+//           .where("lecturerId", isEqualTo: lecturerId)
+//           .where("active", isEqualTo: true)
+//           .snapshots(),
+//       builder: (context, snapshot) {
+//         if (!snapshot.hasData) return const SizedBox();
+
+//         final docs = snapshot.data!.docs;
+
+//         return Column(
+//           children: docs.map((doc) {
+//             final data = doc.data();
+
+//             return Card(
+//               color: Colors.green.shade50,
+//               child: ListTile(
+//                 title: Text(data['course']),
+//                 subtitle: const Text("Active Session"),
+//                 trailing: Row(
+//                   mainAxisSize: MainAxisSize.min,
+//                   children: [
+//                     IconButton(
+//                       icon: const Icon(Icons.stop, color: Colors.red),
+//                       onPressed: () => endSession(doc.id),
+//                     ),
+//                     IconButton(
+//                       icon: const Icon(Icons.analytics),
+//                       onPressed: () {
+//                         Navigator.push(
+//                           context,
+//                           MaterialPageRoute(
+//                             builder: (_) => AttendanceRegisterScreen(
+//                               course: data['course'],
+//                               sessionId: doc.id,
+//                             ),
+//                           ),
+//                         );
+//                       },
+//                     ),
+//                   ],
+//                 ),
+//               ),
+//             );
+//           }).toList(),
+//         );
+//       },
 //     );
 //   }
 
 //   // =========================
-//   // ⏱ COUNTDOWN UI
+//   // ⏱ COUNTDOWN CARD
 //   // =========================
 //   Widget countdownCard() {
 //     if (countdown == Duration.zero) return const SizedBox();
@@ -232,7 +265,7 @@
 //       child: Padding(
 //         padding: const EdgeInsets.all(12),
 //         child: Text(
-//           "Next class starts in: ${countdown.inMinutes}:${(countdown.inSeconds % 60).toString().padLeft(2, '0')}",
+//           "Next class in: ${countdown.inMinutes}:${(countdown.inSeconds % 60).toString().padLeft(2, '0')}",
 //         ),
 //       ),
 //     );
@@ -262,18 +295,6 @@
 //               );
 //             },
 //           ),
-//           const SizedBox(height: 10),
-//           FloatingActionButton(
-//             heroTag: "quick",
-//             child: const Icon(Icons.qr_code),
-//             onPressed: () {
-//               startSessionFromTimetable({
-//                 "course": "Quick Session",
-//                 "room": "N/A",
-//                 "startTime": "00:00",
-//               });
-//             },
-//           ),
 //         ],
 //       ),
 
@@ -281,16 +302,52 @@
 //         padding: const EdgeInsets.all(16),
 //         child: Column(
 //           children: [
-//             header(email),
+//             // HEADER
+//             Container(
+//               padding: const EdgeInsets.all(20),
+//               decoration: const BoxDecoration(
+//                 gradient: LinearGradient(
+//                   colors: [Colors.indigo, Colors.blue],
+//                 ),
+//                 borderRadius: BorderRadius.all(Radius.circular(20)),
+//               ),
+//               child: Column(
+//                 crossAxisAlignment: CrossAxisAlignment.start,
+//                 children: [
+//                   const Text(
+//                     "Lecturer Dashboard",
+//                     style: TextStyle(color: Colors.white, fontSize: 20),
+//                   ),
+//                   Text(email,
+//                       style: const TextStyle(color: Colors.white70)),
+//                 ],
+//               ),
+//             ),
+
 //             const SizedBox(height: 20),
 
 //             countdownCard(),
 
 //             const SizedBox(height: 20),
 
-//             // =========================
-//             // 📊 STATS CARDS
-//             // =========================
+//             // SEARCH + FILTER
+//             TextField(
+//               decoration: const InputDecoration(
+//                 hintText: "Search course...",
+//                 prefixIcon: Icon(Icons.search),
+//               ),
+//               onChanged: (v) => setState(() => searchQuery = v),
+//             ),
+
+//             SwitchListTile(
+//               title: const Text("Show Active Sessions Only"),
+//               value: showOnlyActive,
+//               onChanged: (v) => setState(() => showOnlyActive = v),
+//             ),
+
+//             const SizedBox(height: 20),
+
+//             // STATS
 //             StreamBuilder<Map<String, int>>(
 //               stream: statsStream(),
 //               builder: (context, snapshot) {
@@ -302,6 +359,7 @@
 //                   children: [
 //                     _card("Sessions", sessions.toString(), Icons.class_),
 //                     _card("Active", active.toString(), Icons.play_arrow),
+
 //                   ],
 //                 );
 //               },
@@ -309,15 +367,7 @@
 
 //             const SizedBox(height: 20),
 
-//             const Align(
-//               alignment: Alignment.centerLeft,
-//               child: Text(
-//                 "Timetable",
-//                 style: TextStyle(fontWeight: FontWeight.bold),
-//               ),
-//             ),
-
-//             timetable(),
+//             if (showOnlyActive) activeSessions() else timetable(),
 //           ],
 //         ),
 //       ),
@@ -332,7 +382,8 @@
 //         child: Column(
 //           children: [
 //             Icon(icon),
-//             Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+//             Text(value,
+//                 style: const TextStyle(fontWeight: FontWeight.bold)),
 //             Text(title),
 //           ],
 //         ),
@@ -342,9 +393,11 @@
 // }
 
 import 'dart:async';
+import 'package:attendance_app/core/services/report_service.dart';
 import 'package:attendance_app/presentation/screens/lecturer/attendance_register.dart';
 import 'package:attendance_app/presentation/screens/lecturer/create_timetable.dart';
 import 'package:attendance_app/presentation/screens/lecturer/generate_qr_screen.dart';
+import 'package:attendance_app/presentation/screens/login_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -367,10 +420,56 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
   String searchQuery = "";
   bool showOnlyActive = false;
 
+  Future<void> _logout(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Logout"),
+          content: const Text("Are you sure you want to logout?"),
+          actions: [
+            TextButton(
+              child: const Text("Cancel"),
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            ElevatedButton(
+              child: const Text("Logout"),
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm != true) return;
+
+    try {
+      // 🔥 STOP TIMER
+      timer?.cancel();
+
+      // 🔥 OPTIONAL: add a mounted check trigger
+      if (!mounted) return;
+
+      // 🔥 SIGN OUT
+      await FirebaseAuth.instance.signOut();
+
+      // 🔥 NAVIGATE
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Logout failed: $e")));
+    }
+  }
+
   // =========================
-  // 📊 REAL STATS
+  // 📊 REAL STATS + ATTENDANCE %
   // =========================
-  Stream<Map<String, int>> statsStream() async* {
+  Stream<Map<String, dynamic>> statsStream() async* {
     while (true) {
       final sessions = await firestore
           .collection("sessions")
@@ -379,9 +478,21 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
 
       int active = sessions.docs.where((s) => s['active'] == true).length;
 
+      int totalAttendance = 0;
+
+      for (var s in sessions.docs) {
+        final attendance = await firestore
+            .collection("attendance")
+            .where("sessionId", isEqualTo: s.id)
+            .get();
+
+        totalAttendance += attendance.docs.length;
+      }
+
       yield {
         "sessions": sessions.docs.length,
         "active": active,
+        "attendance": totalAttendance,
       };
 
       await Future.delayed(const Duration(seconds: 5));
@@ -447,21 +558,41 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
       "endedAt": Timestamp.now(),
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Session ended")),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text("Session ended successfully")));
   }
 
   // =========================
-  // 📊 GRAPH
+  // 📊 ATTENDANCE GRAPH
   // =========================
+  Future<List<double>> fetchAttendanceTrend() async {
+    final sessions = await firestore
+        .collection("sessions")
+        .where("lecturerId", isEqualTo: lecturerId)
+        .get();
+
+    List<double> trend = [];
+
+    for (var s in sessions.docs) {
+      final attendance = await firestore
+          .collection("attendance")
+          .where("sessionId", isEqualTo: s.id)
+          .get();
+
+      trend.add(attendance.docs.length.toDouble());
+    }
+
+    return trend;
+  }
+
   Widget attendanceChart(List<double> data) {
     return SizedBox(
       height: 200,
       child: LineChart(
         LineChartData(
-          titlesData: FlTitlesData(show: false),
           borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(show: false),
           lineBarsData: [
             LineChartBarData(
               isCurved: true,
@@ -469,7 +600,7 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
                 data.length,
                 (i) => FlSpot(i.toDouble(), data[i]),
               ),
-            )
+            ),
           ],
         ),
       ),
@@ -490,12 +621,17 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
 
         final docs = snapshot.data!.docs.where((doc) {
           final data = doc.data();
-          final matchSearch = data['course']
-              .toString()
-              .toLowerCase()
-              .contains(searchQuery.toLowerCase());
+
+          final matchSearch = data['course'].toString().toLowerCase().contains(
+            searchQuery.toLowerCase(),
+          );
+
           return matchSearch;
         }).toList();
+
+        if (docs.isEmpty) {
+          return const Text("No timetable found");
+        }
 
         return Column(
           children: docs.map((doc) {
@@ -519,7 +655,7 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      icon: const Icon(Icons.list),
+                      icon: const Icon(Icons.analytics),
                       onPressed: () {
                         Navigator.push(
                           context,
@@ -556,6 +692,10 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
         if (!snapshot.hasData) return const SizedBox();
 
         final docs = snapshot.data!.docs;
+
+        if (docs.isEmpty) {
+          return const Text("No active sessions");
+        }
 
         return Column(
           children: docs.map((doc) {
@@ -622,49 +762,73 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
     final email = FirebaseAuth.instance.currentUser?.email ?? "";
 
     return Scaffold(
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FloatingActionButton.extended(
-            heroTag: "tt",
-            icon: const Icon(Icons.calendar_month),
-            label: const Text("Timetable"),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CreateTimetableScreen(),
-                ),
-              );
-            },
-          ),
-        ],
+      floatingActionButton: FloatingActionButton.extended(
+        icon: const Icon(Icons.calendar_month),
+        label: const Text("Timetable"),
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CreateTimetableScreen()),
+          );
+        },
       ),
 
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            SizedBox(height: 20),
             // HEADER
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.indigo, Colors.blue],
-                ),
-                borderRadius: BorderRadius.all(Radius.circular(20)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Lecturer Dashboard",
-                    style: TextStyle(color: Colors.white, fontSize: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.indigo, Colors.blue],
+                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(20)),
                   ),
-                  Text(email,
-                      style: const TextStyle(color: Colors.white70)),
-                ],
-              ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Lecturer Dashboard",
+                        style: TextStyle(color: Colors.white, fontSize: 20),
+                      ),
+                      Text(
+                        email,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Container(
+                //   margin: const EdgeInsets.only(left: 20),
+                //   padding: const EdgeInsets.all(20),
+                //   decoration: BoxDecoration(
+                //     color: Colors.blue.shade50,
+                //     borderRadius: const BorderRadius.all(Radius.circular(20)),
+                //   ),
+                //   child: Column(
+                //     children: [
+                //       const Icon(Icons.person, size: 40, color: Colors.blue),
+                //       Text(
+                //         email.split("@").first,
+                //         style: const TextStyle(fontWeight: FontWeight.bold),
+                //       ),
+                //     ],
+                //   ),
+                // ),
+                IconButton(
+                  icon: const Icon(Icons.logout, color: Colors.black),
+                  tooltip: "Logout",
+                  onPressed: () => _logout(context),
+                ),
+              ],
             ),
 
             const SizedBox(height: 20),
@@ -673,7 +837,7 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
 
             const SizedBox(height: 20),
 
-            // SEARCH + FILTER
+            // SEARCH
             TextField(
               decoration: const InputDecoration(
                 hintText: "Search course...",
@@ -691,17 +855,19 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
             const SizedBox(height: 20),
 
             // STATS
-            StreamBuilder<Map<String, int>>(
+            StreamBuilder<Map<String, dynamic>>(
               stream: statsStream(),
               builder: (context, snapshot) {
                 final sessions = snapshot.data?["sessions"] ?? 0;
                 final active = snapshot.data?["active"] ?? 0;
+                final attendance = snapshot.data?["attendance"] ?? 0;
 
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _card("Sessions", sessions.toString(), Icons.class_),
                     _card("Active", active.toString(), Icons.play_arrow),
+                    _card("Attendance", attendance.toString(), Icons.people),
                   ],
                 );
               },
@@ -709,6 +875,18 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
 
             const SizedBox(height: 20),
 
+            // GRAPH
+            FutureBuilder<List<double>>(
+              future: fetchAttendanceTrend(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const SizedBox();
+                return attendanceChart(snapshot.data!);
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            // CONTENT
             if (showOnlyActive) activeSessions() else timetable(),
           ],
         ),
@@ -719,13 +897,12 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
   Widget _card(String title, String value, IconData icon) {
     return Card(
       child: Container(
-        width: 120,
+        width: 110,
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
             Icon(icon),
-            Text(value,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(title),
           ],
         ),
