@@ -420,50 +420,59 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
   String searchQuery = "";
   bool showOnlyActive = false;
 
-  Future<void> _logout(BuildContext context) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text("Logout"),
-          content: const Text("Are you sure you want to logout?"),
-          actions: [
-            TextButton(
-              child: const Text("Cancel"),
-              onPressed: () => Navigator.pop(context, false),
-            ),
-            ElevatedButton(
-              child: const Text("Logout"),
-              onPressed: () => Navigator.pop(context, true),
-            ),
-          ],
-        );
-      },
+  // Future<void> _logout(BuildContext context) async {
+  //   final confirm = await showDialog<bool>(
+  //     context: context,
+  //     builder: (context) {
+  //       return AlertDialog(
+  //         title: const Text("Logout"),
+  //         content: const Text("Are you sure you want to logout?"),
+  //         actions: [
+  //           TextButton(
+  //             child: const Text("Cancel"),
+  //             onPressed: () => Navigator.pop(context, false),
+  //           ),
+  //           ElevatedButton(
+  //             child: const Text("Logout"),
+  //             onPressed: () => Navigator.pop(context, true),
+  //           ),
+  //         ],
+  //       );
+  //     },
+  //   );
+
+  //   if (confirm != true) return;
+
+  //   try {
+  //     // 🔥 STOP TIMER
+  //     timer?.cancel();
+
+  //     // 🔥 OPTIONAL: add a mounted check trigger
+  //     if (!mounted) return;
+
+  //     // 🔥 SIGN OUT
+  //     await FirebaseAuth.instance.signOut();
+
+  //     // 🔥 NAVIGATE
+  //     Navigator.pushAndRemoveUntil(
+  //       context,
+  //       MaterialPageRoute(builder: (_) => const LoginScreen()),
+  //       (route) => false,
+  //     );
+  //   } catch (e) {
+  //     ScaffoldMessenger.of(
+  //       context,
+  //     ).showSnackBar(SnackBar(content: Text("Logout failed: $e")));
+  //   }
+  // }
+  Future<void> logout() async {
+    await FirebaseAuth.instance.signOut();
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
     );
-
-    if (confirm != true) return;
-
-    try {
-      // 🔥 STOP TIMER
-      timer?.cancel();
-
-      // 🔥 OPTIONAL: add a mounted check trigger
-      if (!mounted) return;
-
-      // 🔥 SIGN OUT
-      await FirebaseAuth.instance.signOut();
-
-      // 🔥 NAVIGATE
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-        (route) => false,
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Logout failed: $e")));
-    }
   }
 
   // =========================
@@ -823,11 +832,7 @@ class _LecturerDashboardState extends State<LecturerDashboard> {
                 //     ],
                 //   ),
                 // ),
-                IconButton(
-                  icon: const Icon(Icons.logout, color: Colors.black),
-                  tooltip: "Logout",
-                  onPressed: () => _logout(context),
-                ),
+                IconButton(icon: const Icon(Icons.logout), onPressed: logout),
               ],
             ),
 
