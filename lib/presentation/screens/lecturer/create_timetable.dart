@@ -418,6 +418,57 @@ class _CreateTimetableScreenState extends State<CreateTimetableScreen> {
     return date;
   }
 
+  // Future<void> saveTimetable() async {
+  //   final user = FirebaseAuth.instance.currentUser!;
+
+  //   if (courseCtrl.text.isEmpty ||
+  //       roomCtrl.text.isEmpty ||
+  //       startTime == null ||
+  //       endTime == null) {
+  //     ScaffoldMessenger.of(
+  //       context,
+  //     ).showSnackBar(const SnackBar(content: Text("Fill all fields")));
+  //     return;
+  //   }
+
+  //   try {
+  //     /// 1️⃣ SAVE TO FIRESTORE
+  //     final docRef = await FirebaseFirestore.instance.collection("timetables").add({
+  //       "lecturerId": user.uid,
+  //       "course": courseCtrl.text,
+  //       "room": roomCtrl.text,
+  //       "day": selectedDay,
+  //       "startTime":
+  //           "${startTime!.hour.toString().padLeft(2, '0')}:${startTime!.minute.toString().padLeft(2, '0')}",
+  //       "endTime":
+  //           "${endTime!.hour.toString().padLeft(2, '0')}:${endTime!.minute.toString().padLeft(2, '0')}",
+  //       "createdAt": Timestamp.now(),
+  //     });
+
+  //     /// 2️⃣ CONVERT TO DATE FOR SCHEDULER
+  //     final startDateTime = _convertToDateTime(startTime!, selectedDay);
+
+  //     /// 3️⃣ SCHEDULE NOTIFICATIONS
+  //     await TimetableScheduler.scheduleTimetable(
+  //       idBase: docRef.id.hashCode,
+  //       course: courseCtrl.text,
+  //       day: selectedDay,
+  //       startTime:
+  //           "${startTime!.hour.toString().padLeft(2, '0')}:${startTime!.minute.toString().padLeft(2, '0')}",
+  //     );
+
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(content: Text("Timetable saved & notifications set")),
+  //     );
+
+  //     Navigator.pop(context);
+  //   } catch (e) {
+  //     ScaffoldMessenger.of(
+  //       context,
+  //     ).showSnackBar(SnackBar(content: Text("Error: $e")));
+  //   }
+  // }
+
   Future<void> saveTimetable() async {
     final user = FirebaseAuth.instance.currentUser!;
 
@@ -431,34 +482,96 @@ class _CreateTimetableScreenState extends State<CreateTimetableScreen> {
       return;
     }
 
+    final start =
+        "${startTime!.hour.toString().padLeft(2, '0')}:${startTime!.minute.toString().padLeft(2, '0')}";
+    final end =
+        "${endTime!.hour.toString().padLeft(2, '0')}:${endTime!.minute.toString().padLeft(2, '0')}";
+
     try {
-      /// 1️⃣ SAVE TO FIRESTORE
-      final docRef = await FirebaseFirestore.instance.collection("timetables").add({
+      final collection = FirebaseFirestore.instance.collection("timetables");
+
+      // =========================
+      // 🚫 CHECK COURSE DUPLICATE
+      // =========================
+      final existingCourse = await collection
+          .where("course", isEqualTo: courseCtrl.text)
+          .where("lecturerId", isEqualTo: user.uid)
+          .get();
+
+      if (existingCourse.docs.isNotEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Course already exists")));
+        return;
+      }
+
+      // =========================
+      // 🚫 CHECK TIME CONFLICT
+      // =========================
+      final sameDay = await collection
+          .where("day", isEqualTo: selectedDay)
+          .get();
+
+      for (var doc in sameDay.docs) {
+        final data = doc.data();
+
+        final existingStart = data['startTime'];
+        final existingEnd = data['endTime'];
+
+        // simple overlap check
+        if (!(end.compareTo(existingStart) <= 0 ||
+            start.compareTo(existingEnd) >= 0)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                "Time clash with ${data['course']} in room ${data['room']}",
+              ),
+            ),
+          );
+          return;
+        }
+      }
+
+      // =========================
+      // 🚫 ROOM CONFLICT
+      // =========================
+      final sameRoom = await collection
+          .where("room", isEqualTo: roomCtrl.text)
+          .where("day", isEqualTo: selectedDay)
+          .get();
+
+      for (var doc in sameRoom.docs) {
+        final data = doc.data();
+
+        final existingStart = data['startTime'];
+        final existingEnd = data['endTime'];
+
+        if (!(end.compareTo(existingStart) <= 0 ||
+            start.compareTo(existingEnd) >= 0)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Room already occupied")),
+          );
+          return;
+        }
+      }
+
+      // =========================
+      // ✅ SAVE (NO DUPLICATE ID)
+      // =========================
+      final docId = "${courseCtrl.text}_${selectedDay}_$start";
+
+      await collection.doc(docId).set({
         "lecturerId": user.uid,
         "course": courseCtrl.text,
         "room": roomCtrl.text,
         "day": selectedDay,
-        "startTime":
-            "${startTime!.hour.toString().padLeft(2, '0')}:${startTime!.minute.toString().padLeft(2, '0')}",
-        "endTime":
-            "${endTime!.hour.toString().padLeft(2, '0')}:${endTime!.minute.toString().padLeft(2, '0')}",
+        "startTime": start,
+        "endTime": end,
         "createdAt": Timestamp.now(),
       });
 
-      /// 2️⃣ CONVERT TO DATE FOR SCHEDULER
-      final startDateTime = _convertToDateTime(startTime!, selectedDay);
-
-      /// 3️⃣ SCHEDULE NOTIFICATIONS
-      await TimetableScheduler.scheduleTimetable(
-        idBase: docRef.id.hashCode,
-        course: courseCtrl.text,
-        day: selectedDay,
-        startTime:
-            "${startTime!.hour.toString().padLeft(2, '0')}:${startTime!.minute.toString().padLeft(2, '0')}",
-      );
-
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Timetable saved & notifications set")),
+        const SnackBar(content: Text("Timetable saved successfully")),
       );
 
       Navigator.pop(context);
@@ -491,7 +604,7 @@ class _CreateTimetableScreenState extends State<CreateTimetableScreen> {
             const SizedBox(height: 10),
 
             DropdownButtonFormField(
-              value: selectedDay,
+              initialValue: selectedDay,
               items: days
                   .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                   .toList(),

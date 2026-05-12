@@ -378,7 +378,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               decoration: const InputDecoration(labelText: "Email"),
             ),
             DropdownButtonFormField(
-              value: role,
+              initialValue: role,
               items: ["student", "lecturer", "admin"]
                   .map((r) => DropdownMenuItem(
                         value: r,
